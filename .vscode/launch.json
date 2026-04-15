@@ -5,7 +5,7 @@
             "name": "Debug C++ (mainc)",
             "type": "lldb",
             "request": "launch",
-            "program": "${workspaceFolder}/mainc.exe",
+            "program": "${workspaceFolder}/mainc",
             "args": [],
             "cwd": "${workspaceFolder}",
             "preLaunchTask": "Build C++"
