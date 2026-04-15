@@ -23,4 +23,4 @@ helper.o: helper.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	@rm -f *.o *.pdb mainr mainc
+	@rm -f *.o *.pdb mainr mainc main_rs.exe

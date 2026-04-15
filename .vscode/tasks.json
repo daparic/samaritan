@@ -1,0 +1,45 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build All",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "all"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build both C++ and Rust projects using Makefile"
+        },
+        {
+            "label": "Build C++",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "mainc"
+            ],
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build the C++ project"
+        },
+        {
+            "label": "Build Rust",
+            "type": "shell",
+            "command": "make",
+            "args": [
+                "mainr"
+            ],
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Build the Rust project"
+        }
+    ]
+}

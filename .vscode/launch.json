@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug C++ (mainc)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/mainc.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Build C++"
+        },
+        {
+            "name": "Debug Rust (mainr)",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/mainr",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Build Rust"
+        }
+    ]
+}
