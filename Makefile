@@ -1,19 +1,26 @@
 
+CC        := gcc
+CXX       := g++
+RUSTC     := rustc
+CFLAGS    := -Wall -Werror -g
+CXXFLAGS  := -Wall -Werror -g
+RUSTFLAGS := -g
+
+.PHONY: all clean
+
 all: mainc mainr
 
 mainc: main.o helper.o
-	g++ -o mainc main.o helper.o -Wall -Werror -g
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
 mainr: main.rs
-	rustc -g main.rs -o mainr
+	$(RUSTC) $(RUSTFLAGS) -o $@ $<
 
 main.o: main.c
-	gcc -Wall -Werror -g -c main.c
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 helper.o: helper.cpp
-	gcc -Wall -Werror -g -c helper.cpp
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 clean:
-	@rm -rf *.o *.pdb mainr mainc
-
-.PHONY: clean
+	@rm -f *.o *.pdb mainr mainc
