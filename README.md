@@ -175,3 +175,100 @@ This is the cost the chapter title warned about. You forced the compiler to acce
 Undefined behaviour in C++ does not always mean a crash or garbled output. Sometimes it means the program runs, produces results, and those results are subtly, silently wrong in a way that is very hard to debug — because the same variable reads differently depending on whether you access it by name or by pointer.
 
 C warned you and let you through. C++ blocked you, and when you forced your way through, it handed you a ghost.
+
+---
+
+## Chapter 3: Rust's Refusal and The Posture of Danger
+
+Having seen how C warns you and C++ hands you a ghost, we now turn to Rust. As a language designed to eliminate the very class of bugs that `csnippet1`, `cppsnippet2`, and `cppsnippet2_1` demonstrate, how does Rust handle the same sequence of events?
+
+If we directly translate the broken promise into Rust, as seen in the equivalent C/C++ functions `csnippet1`, `cppsnippet2`, and `cppsnippet2_1` mirrored in `main.rs`, it looks like this:
+
+```rust
+// main.rs
+fn cppsnippet1() {
+    let x = 123;
+    let y = &x as *const i32 as *mut i32;
+    unsafe {
+        *y = 69;
+    }
+    println!("x = {}", x);
+}
+```
+
+If you try to compile this code cleanly, Rust does not just emit a polite warning like C, nor does it hand you a ghost variable obscured by a sledgehammer cast like C++. Modern Rust recognizes what C and C++ permitted: casting from an immutable reference `&x` to a mutable pointer `*mut i32` and writing to it is automatic Undefined Behavior (UB).
+
+To prevent this, the compiler catches the act and triggers the `invalid_reference_casting` lint, which errors out and halts the build entirely.
+
+To even write the equivalents of `csnippet1`, `cppsnippet2`, and `cppsnippet2_1` in `main.rs` and make them compile so we can observe their behavior, we must force the compiler to permit this specific atrocity by adding a crate-level bypass at the very top of `main.rs`:
+
+```rust
+#![allow(invalid_reference_casting)]
+```
+
+### The Emulation of Danger
+
+By adding this attribute at the top of the file, we are explicitly adopting the dangerous C/C++ posture. We are asserting to the compiler, *"I know this is Undefined Behavior, let me break the rules."* 
+
+But Rust demands even more. Unlocking the lint at the top of the file is not enough; where the actual memory mutation takes place, you are still forced to wrap the code inside an `unsafe` block:
+
+```rust
+    let x = 123;
+    let y = &x as *const i32 as *mut i32; // The rebellious cast
+    unsafe {
+        *y = 69; // The dangerous mutation
+    }
+```
+
+Rust refuses to let you implicitly and silently corrupt an immutable value. You must deliberately suppress the compiler guards at the front door (`#![allow(invalid_reference_casting)]`), and then you must still write the word `unsafe` explicitly right at the scene of the crime.
+
+The proper posture for learning Rust is to appreciate this exact contrast. When Rust stops your compile, it is not arbitrarily fighting you; it is forcing you to make your dangerous intents visible. It makes you declare your actions before it hands you the gun, bringing the invisible undefined behaviors of C/C++ out into the open.
+
+### The Lingering Ghost of Undefined Behavior
+
+It is critical to note that suppressing the compiler lint does **not** make the code safe or well-defined. By using `#![allow(invalid_reference_casting)]`, we are merely tying a blindfold over the compiler's eyes. In its current posture, `main.rs` still fundamentally contains Undefined Behavior.
+
+By casting an immutable reference `&x` to a mutable pointer and mutating the underlying value, we've broken the core immutability contract that the Rust compiler (and its LLVM backend) rely on for optimizations. 
+
+Because of this, the exact same "ghost variable" anomaly we observed in C++ may easily manifest in our Rust code. While running the current `main.rs` might dutifully print `69` today because the unoptimized binary loads the value from memory, the compiler is fully within its rights to break the logic. The moment an optimization pass decides to fold or inline `x` as the constant `123`, the ghost variable returns—leaving you with a program where direct reads yield one value, and memory references yield another.
+
+Rust's extreme strictness at compile-time exists precisely because surviving the build process is not enough. The `invalid_reference_casting` lint exists to ensure that when you read a value, you get exactly what is there, free of ghosts and undefined illusions.
+
+---
+
+## Chapter 4: Honesty and Interior Mutability
+
+If we accept that the dangerous posture of `main.rs` is inherently flawed, does that mean Rust simply forbids the design pattern altogether? What if we actually *need* to pass around an immutable reference but occasionally update the value behind it—like updating a cache, a lazy evaluation flag, or a hit counter?
+
+If you restrict yourself to **Safe Rust**, there is absolutely no equivalent construct that allows you to sneakily mutate behind an immutable reference `&T`. Safe Rust unequivocally forbids it.
+
+However, Rust's profound realization is that if you need this capability, you shouldn't lie to the compiler by casting away immutability. Instead, you should declare your intent in the type system. Rust provides a completely safe, mathematically sound equivalent for this pattern known as **Interior Mutability**:
+
+```rust
+use std::cell::Cell;
+
+fn safe_rust_equivalent() {
+    // We declare the integer inside a Cell.
+    // The variable 'x' itself is immutable.
+    let x = Cell::new(123);
+    
+    // We can take 'immutable' shared references to it!
+    let y = &x;
+
+    // We can change the value through the immutable reference
+    // perfectly safely, without any `unsafe` block!
+    y.set(69);
+
+    println!("x = {}", x.get()); // Prints 69 reliably every time.
+}
+```
+
+### Exorcising the Ghost
+
+Why does this not cause the "Ghost Variable" Undefined Behavior we saw when forcing the mutation with pointers? 
+
+Because `Cell<T>` is built on top of a core primitive called `UnsafeCell<T>`. This type is highly special: it actively communicates with the Rust compiler and the LLVM backend. 
+
+When LLVM sees an `UnsafeCell`, it is instructed: *"Do NOT assume this value is a constant. Do NOT fold it. Every time you read it, you must fetch it fresh from memory, even if you are accessing it via a shared reference."* 
+
+By using `Cell<T>`, you get the exact capability you wanted in C/C++—mutating a 'read-only' variable—but because you were honest with the type system, the compiler optimizes it correctly, leaving you with 100% Safe Rust and zero Undefined Behavior.
