@@ -12,6 +12,7 @@ all: mainc mainr
 
 mainc: main.o helper.o
 	$(CXX) $(CXXFLAGS) -o $@ $^
+	@mv $@.exe $@
 
 mainr: main.rs
 	$(RUSTC) $(RUSTFLAGS) -o $@ $<
